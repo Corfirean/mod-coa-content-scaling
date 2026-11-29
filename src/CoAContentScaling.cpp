@@ -340,6 +340,10 @@ uint8 CoAContentScaling::GetEffectiveCreatureLevel(CreatureTemplate const* cinfo
     uint32 const mapId = map ? map->GetId() : 0;
     uint32 const areaId = creature ? creature->GetAreaId() : 0;
 
+    if (map && KeepsAuthoredCreatureLevel(sContentPackRegistry->ResolveEraForMap(mapId),
+                                          map->IsDungeon() && !map->IsRaid(), map->GetSpawnMode()))
+        return authoredLevel;
+
     ContentEra const era = sContentPackRegistry->ResolveEraForCreature(
         cinfo->Entry, mapId, areaId, cinfo->expansion, authoredLevel);
 
@@ -645,7 +649,7 @@ bool CoAContentScaling::CanPlayerEnterMap(Player const* player, uint32 mapId, ui
         uint8 const authoredMin = accessProf ? accessProf->authoredMin : 0;
         ContentTier const tier = instProf ? instProf->tier : ContentTier::DUNGEON_NORMAL;
 
-        uint8 const effectiveMin = sProgressionRewardResolver->ResolveEffectiveAccessMin(
+        uint8 const effectiveMin = sProgressionRewardResolver->ResolveDungeonEntryMin(
             era, tier, authoredMin, _layout);
 
         if (effectiveMin > 0 && player->GetLevel() < effectiveMin)
@@ -1150,7 +1154,7 @@ namespace
                 if (!dungeon)
                     continue;
                 auto const* access = FindGeneratedAccessProfile(profile.mapId, profile.difficulty);
-                dungeon->minlevel = sProgressionRewardResolver->ResolveEffectiveAccessMin(
+                dungeon->minlevel = sProgressionRewardResolver->ResolveDungeonEntryMin(
                     profile.era, profile.tier, access ? access->authoredMin : profile.authoredMin, layout);
                 dungeon->maxlevel = sProgressionRewardResolver->ResolveEffectiveAccessMax(
                     profile.era, profile.authoredMax, layout);
@@ -1205,7 +1209,7 @@ namespace
             auto const& layout = sCoAContentScaling->GetLayout();
             ContentTier const tier = lfgProf->tier;
             auto const* access = FindGeneratedAccessProfile(lfgProf->mapId, lfgProf->difficulty);
-            uint8 const effMin = sProgressionRewardResolver->ResolveEffectiveAccessMin(
+            uint8 const effMin = sProgressionRewardResolver->ResolveDungeonEntryMin(
                 lfgProf->era, tier, access && !layout.IsStockIdentity() ? access->authoredMin : lfgProf->authoredMin, layout);
             uint8 effMax = sProgressionRewardResolver->ResolveEffectiveAccessMax(
                 lfgProf->era, lfgProf->authoredMax, layout);
@@ -1539,7 +1543,7 @@ namespace
                     continue;
                 ContentTier const tier = profile.tier;
                 auto const* access = FindGeneratedAccessProfile(profile.mapId, profile.difficulty);
-                uint8 const min = sProgressionRewardResolver->ResolveEffectiveAccessMin(
+                uint8 const min = sProgressionRewardResolver->ResolveDungeonEntryMin(
                     profile.era, tier, access ? access->authoredMin : profile.authoredMin, layout);
                 uint8 const max = sProgressionRewardResolver->ResolveEffectiveAccessMax(
                     profile.era, profile.authoredMax, layout);
@@ -1642,7 +1646,7 @@ namespace
 
             ContentTier const tier = instProf ? instProf->tier : ContentTier::DUNGEON_NORMAL;
 
-            minLevel = sProgressionRewardResolver->ResolveEffectiveAccessMin(
+            minLevel = sProgressionRewardResolver->ResolveDungeonEntryMin(
                 accessProf->era, tier, accessProf->authoredMin, layout);
 
             if (maxLevel > 0)

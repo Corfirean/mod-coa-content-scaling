@@ -14,9 +14,30 @@
 #include <algorithm>
 #include <cmath>
 
+/// Classic five-player dungeons on Heroic and Mythic are level-60 content, authored on top of the finished
+/// Classic progression: their creatures are not compressed with the rest of Classic.
+inline bool KeepsAuthoredCreatureLevel(ContentEra era, bool fivePlayerDungeon, uint8 difficulty)
+{
+    return era == ContentEra::Classic && fivePlayerDungeon && difficulty != 0;
+}
+
+/// The level of those creatures, and so the level their dungeons open at.
+inline constexpr uint8 CLASSIC_HEROIC_ENTRY_LEVEL = 60;
+
 class ProgressionRewardResolver
 {
 public:
+    /// The minimum level to enter or queue for a dungeon or raid. Classic Heroic and Mythic dungeons open at the
+    /// level of their creatures, whatever normal-dungeon minimum their access rows repeat; everything else follows
+    /// ResolveEffectiveAccessMin, which item scaling keeps using on its own.
+    [[nodiscard]] uint8 ResolveDungeonEntryMin(ContentEra era, ContentTier tier, uint8 authoredMin,
+                                               ProgressionLayout const& layout) const
+    {
+        if (!layout.IsStockIdentity() && era == ContentEra::Classic && tier == ContentTier::DUNGEON_HEROIC)
+            return std::min(CLASSIC_HEROIC_ENTRY_LEVEL, layout.maxLevel);
+        return ResolveEffectiveAccessMin(era, tier, authoredMin, layout);
+    }
+
     static ProgressionRewardResolver* Instance()
     {
         static ProgressionRewardResolver instance;
